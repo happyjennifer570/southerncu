@@ -1,0 +1,29 @@
+# Database and security credentials
+/inc/conn.php
+/config/security.php
+
+# Uploaded files and personal documents
+/uploads/
+/uploads/id_cards/
+/uploads/passport_photos/
+
+# Server information
+/phpinfo.php
+
+# Testing files
+/test.php
+/test_conn.php
+/testmail.php
+
+# Environment and secret files
+.env
+.env.*
+!.env.example
+
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
+/inc/site_settings.php
+/secure_admin/inc/conn.php
+/secure_admin/secure_admin.zip
