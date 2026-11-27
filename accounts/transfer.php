@@ -875,7 +875,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['type'])) {
     type="text"
     name="bank_name"
     class="form-control mb-3"
-    value="Finnet Bank"
+    value="Southern Credit Union"
     readonly>
 
 <div class="mb-3">

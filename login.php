@@ -1,6 +1,25 @@
 <?php
-include("inc/conn.php"); 
+/* Start the session first so login messages can be shown */
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+include("inc/conn.php");
 $settings = mysqli_fetch_assoc(mysqli_query($conn, "SELECT * FROM website LIMIT 1"));
+
+/* Messages saved by process/login_process.php (shown once) */
+$loginError   = $_SESSION['error'] ?? '';
+$loginSuccess = $_SESSION['success'] ?? '';
+$loginIdValue = $_SESSION['login_id'] ?? '';
+
+unset($_SESSION['error'], $_SESSION['success'], $_SESSION['login_id']);
+
+/* Sent here by the inactivity logout */
+$timedOut = isset($_GET['timeout']) && $_GET['timeout'] !== '0';
+
+function loginEsc($value) {
+    return htmlspecialchars((string)($value ?? ''), ENT_QUOTES, 'UTF-8');
+}
 ?>
 
 
@@ -74,7 +93,7 @@ $settings = mysqli_fetch_assoc(mysqli_query($conn, "SELECT * FROM website LIMIT 
             </div>
             <div class="col-md-8 d-flex text-md-right text-center justify-content-center justify-content-lg-end">
               <ul class="list-inline mb-0 text-white">
-                <li class="list-inline-item"> <a href="<?php echo $settings['email'] ?? ''; ?>"><i class="mdi mdi-email"></i> <?php echo $settings['email'] ?? ''; ?></a>
+                <li class="list-inline-item"> <a href="mailto:<?php echo loginEsc($settings['email'] ?? ''); ?>"><i class="mdi mdi-email"></i> <?php echo $settings['email'] ?? ''; ?></a>
                 </li>
                 <li class="list-inline-item"> <a href="tel:<?php echo $settings['phone']; ?>"><i class="mdi mdi-phone"></i> <?php echo $settings['phone']; ?></a>
                 </li>
@@ -124,11 +143,11 @@ $settings = mysqli_fetch_assoc(mysqli_query($conn, "SELECT * FROM website LIMIT 
 
   <div class="row">
     <div class="col-md-12 form-group">
-      <input type="email" class="form-control" name="email" placeholder="Enter your email" required>
+      <input type="text" class="form-control" name="login_id" placeholder="Email or account number" autocomplete="username" autocapitalize="none" spellcheck="false" required>
     </div>
 
     <div class="col-md-12 form-group">
-      <input type="password" class="form-control" name="password" placeholder="Enter your password" required>
+      <input type="password" class="form-control" name="password" placeholder="Enter your password" autocomplete="current-password" required>
     </div>
   </div>
 
@@ -195,32 +214,35 @@ $settings = mysqli_fetch_assoc(mysqli_query($conn, "SELECT * FROM website LIMIT 
       <h4 style="text-align:center;color:#1f4e79;font-weight:700;"><?php echo $settings['bank_name']; ?></h4>
       <p style="text-align:center;color:#777;font-size:13px;">Secure Online Banking</p>
 
-      <?php
-      if(isset($_SESSION['error'])){
-          echo '<div class="alert alert-danger">'.$_SESSION['error'].'</div>';
-          unset($_SESSION['error']);
-      }
+      <?php if ($timedOut): ?>
+        <div class="alert alert-warning" role="alert">
+          <strong>You were logged out.</strong><br>
+          For your security, we signed you out after 15 minutes of inactivity. Please log in again to continue.
+        </div>
+      <?php endif; ?>
 
-      if(isset($_SESSION['success'])){
-          echo '<div class="alert alert-success">'.$_SESSION['success'].'</div>';
-          unset($_SESSION['success']);
-      }
+      <?php if ($loginError !== ''): ?>
+        <div class="alert alert-danger" role="alert"><?php echo loginEsc($loginError); ?></div>
+      <?php endif; ?>
 
-      if(isset($_GET['registered']) && $_GET['registered'] == 'success'){
-          echo '<div class="alert alert-success">
+      <?php if ($loginSuccess !== ''): ?>
+        <div class="alert alert-success" role="alert"><?php echo loginEsc($loginSuccess); ?></div>
+      <?php endif; ?>
+
+      <?php if (isset($_GET['registered']) && $_GET['registered'] == 'success'): ?>
+        <div class="alert alert-success" role="alert">
           Account created successfully. Please check your email for login details.
-          </div>';
-      }
-      ?>
+        </div>
+      <?php endif; ?>
 
       <form action="process/login_process.php" method="POST">
 
         <div class="form-group mb-3">
-          <input type="email" name="email" class="form-control" placeholder="Enter your email" required>
+          <input type="text" name="login_id" class="form-control" placeholder="Email or account number" value="<?php echo loginEsc($loginIdValue); ?>" autocomplete="username" autocapitalize="none" spellcheck="false" required>
         </div>
 
         <div class="form-group mb-3">
-          <input type="password" name="password" class="form-control" placeholder="Enter your password" required>
+          <input type="password" name="password" class="form-control" placeholder="Enter your password" autocomplete="current-password" required>
         </div>
 
         <button type="submit" name="login" class="btn btn-primary w-100" style="height:45px;font-weight:600;">
@@ -364,8 +386,15 @@ We have a very clear vision – to be the best bank for customers. Our support o
           <script src="assets/owlcarousel/owl.carousel.min.js"></script>
           <script src="assets/bsnav-master/dist/bsnav.min.js"></script>
           <script src="js/theme.js"></script>
+
+          <script>
+            /* Remove ?timeout=1 from the address so a refresh does not show the notice again */
+            if (window.location.search.indexOf('timeout') !== -1 && window.history && window.history.replaceState) {
+                window.history.replaceState(null, '', window.location.pathname);
+            }
+          </script>
         </body>
       
 
-<!-- Mirrored from finnetcu.com/login.php by HTTrack Website Copier/3.x [XR&CO'2014], Fri, 20 Mar 2026 12:25:43 GMT -->
+
 </html>
